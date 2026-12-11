@@ -2,8 +2,8 @@
 
 <!-- LIVE-ENDPOINT:START -->
 
-Current endpoint: https://398f-34-21-3-112.ngrok-free.app
+Current endpoint: https://epimeric-bonnie-fabricative.ngrok-free.dev
 
-Last refreshed: 2026-12-11T21:23:54.626Z
+Last refreshed: 2026-12-11T21:30:30.995Z
 
 <!-- LIVE-ENDPOINT:END -->
