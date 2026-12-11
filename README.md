@@ -2,8 +2,8 @@
 
 <!-- LIVE-ENDPOINT:START -->
 
-Current endpoint: https://c89c-34-21-3-112.ngrok-free.app
+Current endpoint: https://ee65-34-21-3-112.ngrok-free.app
 
-Last refreshed: 2026-12-11T09:17:08.525Z
+Last refreshed: 2026-12-11T09:43:43.524Z
 
 <!-- LIVE-ENDPOINT:END -->
