@@ -1,0 +1,63 @@
+name: Refresh endpoint
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read current endpoint
+        id: endpoint
+        env:
+          STATUS_SOURCE_URL: ${{ secrets.STATUS_SOURCE_URL }}
+        run: |
+          response="$(curl --fail --silent --show-error --max-time 20 "$STATUS_SOURCE_URL")"
+          endpoint="$(jq -r '.endpoint // empty' <<<"$response")"
+          updated="$(jq -r '.updatedAt // empty' <<<"$response")"
+          test -n "$endpoint"
+          printf 'endpoint=%s\n' "$endpoint" >> "$GITHUB_OUTPUT"
+          printf 'updated=%s\n' "$updated" >> "$GITHUB_OUTPUT"
+
+      - name: Update README
+        env:
+          ENDPOINT: ${{ steps.endpoint.outputs.endpoint }}
+          UPDATED: ${{ steps.endpoint.outputs.updated }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          path = Path("README.md")
+          text = path.read_text(encoding="utf-8")
+          block = (
+              "<!-- LIVE-ENDPOINT:START -->\n\n"
+              f"Current endpoint: {os.environ['ENDPOINT']}\n\n"
+              f"Last refreshed: {os.environ.get('UPDATED') or 'unknown'}\n\n"
+              "<!-- LIVE-ENDPOINT:END -->"
+          )
+          updated = re.sub(
+              r"<!-- LIVE-ENDPOINT:START -->.*?<!-- LIVE-ENDPOINT:END -->",
+              block,
+              text,
+              flags=re.S,
+          )
+          path.write_text(updated, encoding="utf-8")
+          PY
+
+      - name: Commit changed endpoint
+        run: |
+          if git diff --quiet -- README.md; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "Refresh live endpoint"
+          git push
