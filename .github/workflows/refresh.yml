@@ -31,6 +31,8 @@ jobs:
             sleep $((attempt * 3))
           done
           endpoint="$(jq -r '.endpoint // empty' <<<"$response")"
+          box_host="$(jq -r '.boxHost // empty' <<<"$response")"
+          egress_ip="$(jq -r '.egressIp // empty' <<<"$response")"
           updated="$(jq -r '.updatedAt // empty' <<<"$response")"
 
           if [ -z "$endpoint" ]; then
@@ -57,12 +59,16 @@ jobs:
 
           echo 'available=true' >> "$GITHUB_OUTPUT"
           printf 'endpoint=%s\n' "$endpoint" >> "$GITHUB_OUTPUT"
+          printf 'box_host=%s\n' "${box_host:-unknown}" >> "$GITHUB_OUTPUT"
+          printf 'egress_ip=%s\n' "${egress_ip:-unknown}" >> "$GITHUB_OUTPUT"
           printf 'updated=%s\n' "$updated" >> "$GITHUB_OUTPUT"
 
       - name: Update README
         if: steps.endpoint.outputs.available == 'true'
         env:
           ENDPOINT: ${{ steps.endpoint.outputs.endpoint }}
+          BOX_HOST: ${{ steps.endpoint.outputs.box_host }}
+          EGRESS_IP: ${{ steps.endpoint.outputs.egress_ip }}
           UPDATED: ${{ steps.endpoint.outputs.updated }}
         run: |
           python3 - <<'PY'
@@ -75,6 +81,8 @@ jobs:
           block = (
               "<!-- LIVE-ENDPOINT:START -->\n\n"
               f"Current endpoint: {os.environ['ENDPOINT']}\n\n"
+              f"Current box host: `{os.environ['BOX_HOST']}`\n\n"
+              f"Current egress IP: `{os.environ['EGRESS_IP']}`\n\n"
               f"Last refreshed: {os.environ.get('UPDATED') or 'unknown'}\n\n"
               "<!-- LIVE-ENDPOINT:END -->"
           )
