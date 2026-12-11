@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: refresh-live-endpoint
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -19,14 +23,44 @@ jobs:
         env:
           STATUS_SOURCE_URL: ${{ secrets.STATUS_SOURCE_URL }}
         run: |
-          response="$(curl --fail --silent --show-error --max-time 20 "$STATUS_SOURCE_URL")"
+          response=""
+          for attempt in 1 2 3; do
+            if response="$(curl --fail --silent --show-error --max-time 20 "$STATUS_SOURCE_URL")"; then
+              break
+            fi
+            sleep $((attempt * 3))
+          done
           endpoint="$(jq -r '.endpoint // empty' <<<"$response")"
           updated="$(jq -r '.updatedAt // empty' <<<"$response")"
-          test -n "$endpoint"
+
+          if [ -z "$endpoint" ]; then
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            echo 'Controller is recovering; preserving the last verified endpoint.'
+            exit 0
+          fi
+
+          reachable=false
+          for attempt in 1 2 3; do
+            if curl --fail --silent --show-error --max-time 20 \
+              -H 'ngrok-skip-browser-warning: true' "$endpoint/" >/dev/null; then
+              reachable=true
+              break
+            fi
+            sleep $((attempt * 3))
+          done
+
+          if [ "$reachable" != true ]; then
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            echo 'Candidate endpoint did not pass external verification; preserving the last verified endpoint.'
+            exit 0
+          fi
+
+          echo 'available=true' >> "$GITHUB_OUTPUT"
           printf 'endpoint=%s\n' "$endpoint" >> "$GITHUB_OUTPUT"
           printf 'updated=%s\n' "$updated" >> "$GITHUB_OUTPUT"
 
       - name: Update README
+        if: steps.endpoint.outputs.available == 'true'
         env:
           ENDPOINT: ${{ steps.endpoint.outputs.endpoint }}
           UPDATED: ${{ steps.endpoint.outputs.updated }}
