@@ -4,10 +4,10 @@
 
 Current endpoint: https://epimeric-bonnie-fabricative.ngrok-free.dev
 
-Current box host: `hds-sbmj6viuox8b`
+Current box host: `hds-ag8trk895260`
 
 Current egress IP: `35.245.193.57`
 
-Last refreshed: 2026-12-12T07:05:33.290Z
+Last refreshed: 2026-12-12T07:35:29.686Z
 
 <!-- LIVE-ENDPOINT:END -->
